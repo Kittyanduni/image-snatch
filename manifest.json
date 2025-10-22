@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Image Element Downloader",
-  "version": "1.0",
+  "version": "2.5",
   "description": "Click extension icon to enter select mode, hover to highlight elements, click to download images",
   "permissions": [
     "activeTab",

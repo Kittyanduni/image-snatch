@@ -368,13 +368,14 @@ class ImageDownloader {
             }
         }
         
-        // Check for SVG elements
+        // Check for SVG elements - FIXED: Create proper SVG blob instead of data URL
         if (element.tagName === 'SVG') {
+            const svgBlobUrl = this.svgToBlobUrl(element);
             images.push({
                 type: 'svg',
                 element: element,
-                url: this.svgToDataUrl(element),
-                filename: 'svg_image.svg'
+                url: svgBlobUrl,
+                filename: this.generateFilename(element, 'svg') || 'svg_image.svg'
             });
         }
         
@@ -388,7 +389,7 @@ class ImageDownloader {
             });
         }
         
-        // Check for canvas elements
+        // Check for canvas elements - Keep as data URL since canvas needs to be converted
         if (element.tagName === 'CANVAS') {
             images.push({
                 type: 'canvas',
@@ -441,6 +442,89 @@ class ImageDownloader {
         }
     }
     
+    // NEW METHOD: Create SVG blob URL instead of data URL to preserve vector format
+    svgToBlobUrl(svgElement) {
+        const serializer = new XMLSerializer();
+        let svgString = serializer.serializeToString(svgElement);
+        
+        // Ensure SVG has proper XML declaration and namespace
+        if (!svgString.includes('xmlns')) {
+            svgString = svgString.replace('<svg', '<svg xmlns="http://www.w3.org/2000/svg"');
+        }
+        
+        // Create blob with proper SVG MIME type
+        const blob = new Blob([svgString], { type: 'image/svg+xml;charset=utf-8' });
+        return URL.createObjectURL(blob);
+    }
+    
+    // NEW METHOD: Generate appropriate filename based on element and desired format
+    generateFilename(element, defaultFormat) {
+        let filename = '';
+        
+        // Try to get filename from element attributes
+        if (element.getAttribute && element.getAttribute('data-filename')) {
+            filename = element.getAttribute('data-filename');
+        } else if (element.getAttribute && element.getAttribute('alt')) {
+            filename = this.sanitizeFilename(element.getAttribute('alt'));
+        } else if (element.getAttribute && element.getAttribute('title')) {
+            filename = this.sanitizeFilename(element.getAttribute('title'));
+        } else if (element.id) {
+            filename = this.sanitizeFilename(element.id);
+        }
+        
+        // If no good name found, generate timestamp-based name
+        if (!filename) {
+            filename = `image_${Date.now()}`;
+        }
+        
+        // Ensure proper extension
+        if (!filename.includes('.')) {
+            filename += `.${defaultFormat}`;
+        }
+        
+        return filename;
+    }
+    
+    // NEW METHOD: Sanitize filename to remove invalid characters
+    sanitizeFilename(name) {
+        return name.replace(/[<>:"/\\|?*]/g, '_').trim();
+    }
+    
+    // NEW METHOD: Determine file format from URL or content type
+    getFileFormat(url, contentType = '') {
+        if (!url) return null;
+        
+        // Check content type first
+        if (contentType) {
+            if (contentType.includes('svg')) return 'svg';
+            if (contentType.includes('webp')) return 'webp';
+            if (contentType.includes('avif')) return 'avif';
+            if (contentType.includes('png')) return 'png';
+            if (contentType.includes('jpeg') || contentType.includes('jpg')) return 'jpg';
+            if (contentType.includes('gif')) return 'gif';
+            if (contentType.includes('bmp')) return 'bmp';
+            if (contentType.includes('tiff')) return 'tiff';
+            if (contentType.includes('ico')) return 'ico';
+        }
+        
+        // Fallback to URL extension
+        const urlLower = url.toLowerCase();
+        if (urlLower.includes('.svg')) return 'svg';
+        if (urlLower.includes('.webp')) return 'webp';
+        if (urlLower.includes('.avif')) return 'avif';
+        if (urlLower.includes('.png')) return 'png';
+        if (urlLower.includes('.jpg') || urlLower.includes('.jpeg')) return 'jpg';
+        if (urlLower.includes('.gif')) return 'gif';
+        if (urlLower.includes('.bmp')) return 'bmp';
+        if (urlLower.includes('.tiff') || urlLower.includes('.tif')) return 'tiff';
+        if (urlLower.includes('.ico')) return 'ico';
+        if (urlLower.includes('.heic')) return 'heic';
+        if (urlLower.includes('.heif')) return 'heif';
+        
+        return null;
+    }
+    
+    // DEPRECATED: Keep for reference but no longer used for SVGs
     svgToDataUrl(svgElement) {
         const serializer = new XMLSerializer();
         const svgString = serializer.serializeToString(svgElement);
