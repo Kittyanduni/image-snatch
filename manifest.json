@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
-  "name": "Image Element Downloader",
-  "version": "2.5",
+  "name": "image.snatch",
+  "version": "2.6",
   "description": "Click extension icon to enter select mode, hover to highlight elements, click to download images",
   "permissions": [
     "activeTab",
@@ -12,7 +12,7 @@
   ],
   "action": {
     "default_popup": "popup.html",
-    "default_title": "Image Element Downloader"
+    "default_title": "image.snatch"
   },
   "content_scripts": [
     {
